@@ -1,8 +1,6 @@
 # Songbook Builder
 
-This repository holds the Python tool that builds an online songbook (the content behind awesomesongbook.com). Each song is a plain-text chordpro file; the build tool reads those files, selects and orders them into one or more *songbooks*, transposes each song to its preferred key, and renders HTML and PDF output.
-
-The song files and songbook definitions are *content*, not code. They live in a separate **data directory** — typically a private repository, since the song files are copyrighted — that you point the tool at (see "The songbook data directory"). This repository contains only the build tool and its page assets; it ships with no songs.
+This repository holds Python tools for building PDF/HTML songbooks from chordpro files.  This repository contains only the build tool and its page assets; songs and songbook metadata are typically placed in a separate folder.
 
 ## Build command reminder
 
@@ -12,7 +10,7 @@ If I'm visiting this repo, I'm probably looking for this:
 cd c:\git\songbook-builder\python && mamba activate songbook && python -m songbook_builder build
 ```
 
-This assumes the data directory has already been configured — a one-time step described below.
+This assumes the data directory has already been configured (a one-time step described below).
 
 ## High-level overview
 
