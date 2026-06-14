@@ -1,0 +1,22 @@
+*.db
+*.user
+songbooks/*.sgb
+*.pdb
+.claude
+.playwright-mcp
+.pytest_cache
+__pycache__
+*.egg-info/
+build/
+dist/
+.coverage
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+output_py/
+scratch/
+output/
+
+# Local, machine-specific pointer to the songbook data directory
+songbook.local.yaml

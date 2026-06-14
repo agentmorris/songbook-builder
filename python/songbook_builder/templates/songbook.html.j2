@@ -1,0 +1,127 @@
+{#-
+  Songbook page template. Used for three output kinds:
+
+    - Full single-page (TOC + every song).
+    - Split index   (TOC only, links to per-song pages).
+    - Split song    (one song body, no TOC).
+
+  Context variables:
+
+    title           the songbook's title (raw HTML, e.g. "Dan&rsquo;s ...")
+    mode            'full' or 'split' — drives the JS keyboard handler
+                    and the TOC link form
+    include_toc     bool — emit the TOC section
+    include_songs   bool — emit the song bodies
+    songs           list of song-view objects (see html_render.py)
+    song_links_js   optional pre-rendered JS array literal for songLinks
+-#}
+{%- macro render_chunk(chunk) -%}
+{#- A leading space on `chunk.lyric` is the parser's "chord-is-offset
+    from the next word" layout signal. Translate that into a class on
+    the chunk (the visible offset is set by CSS padding) and strip the
+    space from the rendered text. A single literal space is too narrow
+    to read as deliberate offset.
+    Always emit a .ch span so chord-bearing and chord-less chunks on
+    the same line align vertically — its min-height reserves the row
+    even when empty. -#}
+{%- set has_lead = chunk.lyric and chunk.lyric[0] == ' ' -%}
+{%- set lyric = chunk.lyric[1:] if has_lead else chunk.lyric -%}
+<span class="chunk{% if has_lead %} offset{% endif %}"><span class="ch">{{ chunk.chord or '' }}</span><span class="ly"{% if has_lead and chunk.chord %} data-chord="{{ chunk.chord }}"{% endif %}>{{ lyric }}</span></span>
+{%- endmacro -%}
+
+{%- macro render_line(line) -%}
+    {%- if line.kind == 'blank' -%}
+<div class="blank-line"></div>
+    {%- elif line.kind == 'comment' -%}
+<p class="comment">{{ line.text }}</p>
+    {%- elif line.kind == 'chord_only' -%}
+<p class="lyric-line chord-only">{% for ch in line.chunks %}{{ render_chunk(ch) }}{% endfor %}</p>
+    {%- else -%}
+<p class="lyric-line">{% for ch in line.chunks %}{{ render_chunk(ch) }}{% endfor %}</p>
+    {%- endif -%}
+{%- endmacro -%}
+
+{%- macro render_block(block) -%}
+    {%- if block.kind == 'tab' -%}
+<pre class="tab">{{ block.tab_text }}</pre>
+    {%- elif block.kind == 'chorus' -%}
+<section class="chorus">{% for line in block.lines %}{{ render_line(line) }}{% endfor %}</section>
+    {%- else -%}
+        {%- for line in block.lines %}{{ render_line(line) }}{% endfor -%}
+    {%- endif -%}
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>{{ title | safe }}</title>
+    <link rel="stylesheet" href="songbook.css">
+    <script src="jquery-1.12.0.min.js"></script>
+    <script src="scrolling.js"></script>
+    {%- if song_links_js %}
+    <script>var songLinks = {{ song_links_js | safe }};</script>
+    {%- endif %}
+    <script src="transposer.js"></script>
+</head>
+<body data-mode="{{ mode }}">
+
+{%- if show_header %}
+<header class="songbook-header">
+    <h1>{{ title | safe }}</h1>
+</header>
+{%- endif %}
+
+<div class="scrollControlsDiv" id="scroller">
+    <img id="button_rewind"    class="scrollButton" style="left:0%; visibility:hidden;" onclick="scrollSlower();" src="images/rewind_25.png" alt="slower">
+    <img id="button_play"      class="scrollButton" style="left:20%; z-index:1;"        onclick="startScroll();return false;" src="images/play_25.png" alt="play">
+    <img id="button_pause"     class="scrollButton" style="left:20%; z-index:-1;"       onclick="stopScroll();" src="images/pause_25.png" alt="pause">
+    <img id="button_home"      class="scrollButton" style="left:40%; z-index:1;"        onclick="{% if mode == 'split' %}goHomeSplit{% else %}goHome{% endif %}();" src="images/home_25.png" alt="home">
+    <img id="button_ff"        class="scrollButton" style="left:40%; z-index:-1;"       onclick="scrollFaster();" src="images/ff_25.png" alt="ff">
+    <img id="button_random"    class="scrollButton" style="left:60%;"                   onclick="randomSong();" src="images/random_25.png" alt="random">
+    <img id="button_challenge" class="scrollButton" style="left:80%;"                   onclick="showGuitarChallenge();" src="images/guitar_challenge_25.png" alt="challenge">
+</div>
+
+{%- if include_toc %}
+<section class="toc">
+    <h2 class="toc-heading">Table of Contents</h2>
+    <ol>
+        {%- for s in songs %}
+        <li>
+            <a href="{% if mode == 'split' %}{{ s.html_id }}.html{% else %}#{{ s.html_id }}{% endif %}">{{ s.display_title | safe }}</a>
+            {%- if s.subtitle %}
+            <span class="toc-subtitle">({{ s.subtitle | safe }})</span>
+            {%- endif %}
+        </li>
+        {%- endfor %}
+    </ol>
+</section>
+{%- endif %}
+
+{%- if include_songs %}
+<main>
+    {%- for s in songs %}
+    <section class="song" data-key="{{ s.key }}" id="{{ s.html_id }}">
+        <h2 class="song-title">
+            <a href="#{{ s.html_id }}">{{ s.display_title | safe }}</a>
+            {%- if s.subtitle %}
+            <span class="subtitle">({{ s.subtitle | safe }})</span>
+            {%- endif %}
+            <span class="transpose-buttons">
+                <img class="up"   src="images/transpose_up_small.png"   onclick="transposeUp(this);"   alt="Transpose up">
+                <img class="down" src="images/transpose_down_small.png" onclick="transposeDown(this);" alt="Transpose down">
+            </span>
+        </h2>
+        {%- if s.song_comment %}
+        <p class="comment">{{ s.song_comment }}</p>
+        {%- endif %}
+        {%- for block in s.body_blocks %}
+        {{- render_block(block) }}
+        {%- endfor %}
+    </section>
+    {%- endfor %}
+</main>
+{%- endif %}
+
+</body>
+</html>

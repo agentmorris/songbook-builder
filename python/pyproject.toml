@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "songbook-builder"
+version = "0.1.0"
+description = "Python pipeline that generates the awesomesongbook.com HTML and PDF outputs from chordpro source files."
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+    "Jinja2>=3.1",
+    "reportlab>=4.0",
+    "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["songbook_builder*"]
+
+[tool.setuptools.package-data]
+songbook_builder = ["templates/*.j2", "static/*", "static/images/*"]

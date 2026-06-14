@@ -1,0 +1,16 @@
+# Python reimplementation dependencies.
+# Phase 1 (parser + model) has no external deps; entries below are placeholders
+# for later phases.
+
+# Phase 2+ (config):
+PyYAML>=6.0
+
+# Phase 4 (HTML renderer):
+Jinja2>=3.1
+
+# Phase 5 (PDF renderer):
+reportlab>=4.0
+pypdf>=4.0
+
+# Dev / test:
+pytest>=7
