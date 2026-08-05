@@ -84,7 +84,12 @@ def transpose_song(song: Song) -> Song:
             f"and minor ({tgt}) keys"
         )
 
-    offset = _compute_offset(src, tgt)
+    try:
+        offset = _compute_offset(src, tgt)
+    except Exception as e:
+        print('Error {} in song {}'.format(str(e),str(song.filename)))
+        raise
+
     prefer_sharp = _target_prefers_sharp(tgt)
 
     for section in song.sections:
